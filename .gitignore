@@ -1,0 +1,17 @@
+# Raw downloads and generated databases are fetched/built, never committed
+data/
+
+# Terminal output I save for Claude to read (python ... 2>&1 | tee logs/x.log)
+logs/
+
+# Local environment and secrets
+.venv/
+.env
+
+# Python and tool caches
+__pycache__/
+*.egg-info/
+.pytest_cache/
+
+# macOS
+.DS_Store

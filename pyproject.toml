@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "movietogether"
+version = "0.1.0"
+description = "Explainable group movie-night planner: explicit preference scoring plus exact lineup optimization under runtime and movie-count constraints."
+requires-python = ">=3.10"
+# Versions are left open until the project has been tested end to end;
+# they get pinned from the tested environment before submission.
+dependencies = [
+    "requests",
+    "pandas",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

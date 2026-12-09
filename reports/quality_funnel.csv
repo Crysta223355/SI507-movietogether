@@ -1,0 +1,9 @@
+stage,movies_left,dropped_here,pct_of_raw
+raw,9742,0,100.00
+has_imdb_id,9742,0,100.00
+in_imdb,9719,23,99.76
+unique_imdb_id,9719,0,99.76
+valid_runtime,9718,1,99.75
+is_movie,9068,650,93.08
+not_adult,9068,0,93.08
+has_genres,9054,14,92.94
