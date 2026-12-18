@@ -66,6 +66,7 @@ def run_demo(db_path: Path, group: GroupProfile, request: PlanRequest) -> str:
                           ("Greedy by score", greedy_by_score(pool.candidates, request)),
                           ("Greedy by score/min", greedy_by_density(pool.candidates, request))):
         lines.append(f"  {label:<20}{_summary(result)}")
+    lines.append("  (points = sum of S_int, each 0-10,000; the timeline shows each movie's S_int / 100)")
     if not best.found:
         lines += ["", "No set of exactly k candidates fits the time budget."]
         return "\n".join(lines)

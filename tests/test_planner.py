@@ -107,3 +107,13 @@ def test_locked_movie_is_not_picked_again():
     candidates = [sm(1, 60, 100), sm(2, 200, 1), sm(3, 70, 5)]
     result = dp_plan(candidates, PlanRequest(k=2, budget_minutes=200, break_minutes=0, locked_ids=(1,)))
     assert result.movie_ids == (1, 3)
+
+
+def test_tie_uses_the_sorted_id_tuple_not_the_id_sum():
+    # (1, 6) and (2, 3) both score 50 in exactly 150 minutes. The SPEC rule is the smaller
+    # sorted ID tuple, compared element by element: (1, 6) < (2, 3). A rule that compared
+    # sum(ids) first would pick (2, 3) (5 < 7). Found by the Stage C self-audit.
+    candidates = [sm(1, 100, 40), sm(2, 75, 20), sm(3, 75, 30), sm(6, 50, 10)]
+    request = PlanRequest(k=2, budget_minutes=150, break_minutes=0)
+    assert exhaustive_plan(candidates, request).movie_ids == (1, 6)
+    assert dp_plan(candidates, request).movie_ids == (1, 6)

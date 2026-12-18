@@ -75,3 +75,8 @@ def test_break_budget_uses_the_full_k():
     assert PlanRequest(k=3, budget_minutes=240, break_minutes=15,
                        locked_ids=(1, 2)).movie_minutes_budget() == 210
     assert PlanRequest(k=1, budget_minutes=100, break_minutes=30).movie_minutes_budget() == 100
+
+
+def test_default_request_matches_spec():
+    r = PlanRequest()
+    assert (r.k, r.budget_minutes, r.break_minutes, r.locked_ids, r.min_rating_count) == (2, 240, 15, (), 5)

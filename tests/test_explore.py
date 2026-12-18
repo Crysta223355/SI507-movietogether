@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 from helpers import random_instance, sm
+from oracle import exhaustive_plan
 
 from movietogether.explore import min_minutes_needed, plan_night, rank_movies, rating_summary
 from movietogether.models import GroupProfile, Movie, ParticipantProfile, PlanRequest
@@ -106,3 +107,36 @@ def test_plan_night_on_real_data_matches_demo_plan():
     assert plan.dp.movie_ids == (671, 1256, 3310) and plan.dp.total_score == 18790
     assert not plan.greedy_score.found and not plan.greedy_density.found
     assert [b.score_int for b in plan.explanations] == [m.score for m in plan.dp.movies]
+
+
+def test_plan_night_keeps_each_greedy_under_its_own_name():
+    # Counterexample A built from real Movie objects: Comedy (weight 4) scores 9,333, Drama (3)
+    # 7,333, Horror (0) 1,333. k=2, T=200: greedy by score takes 1 (150 min) then only 4 fits;
+    # greedy by score per minute takes 2 + 3. The two results must not be swapped.
+    alice = ParticipantProfile("Alice", {"Comedy": 4, "Drama": 3, "Horror": 0})
+    movies = [movie(1, {"Comedy"}, 150), movie(2, {"Drama"}, 100), movie(3, {"Drama"}, 100),
+              movie(4, {"Horror"}, 50)]
+    plan = plan_night(movies, group(alice), PlanRequest(k=2, budget_minutes=200, break_minutes=0,
+                                                         min_rating_count=0), SCORER)
+    assert plan.greedy_score.movie_ids == (1, 4)
+    assert plan.greedy_density.movie_ids == (2, 3)
+    assert plan.dp.movie_ids == (2, 3) and plan.dp.total_score > plan.greedy_score.total_score
+
+
+@pytest.mark.skipif(not REAL_DB.exists(), reason="run `python -m movietogether build` first")
+def test_dp_plans_over_all_9054_movies_without_a_cap():
+    # min ratings 0 keeps all 9,054 eligible movies. With k=3, T=150, b=0 a lineup can only
+    # use movies of at most T - 2 * (shortest runtime) minutes, so brute force over those few
+    # is the exact answer. The best lineup holds movies ranked about 70th, 2,600th and 5,200th
+    # by score, so a DP that silently kept only the top 1,000 or 2,000 movies would miss it.
+    with MovieRepository(REAL_DB) as repo:
+        movies = repo.eligible_movies()
+        scorer = PreferenceScorer.from_rating_totals(*repo.rating_totals())
+    g = group(ParticipantProfile("Alice", {"Comedy": 4, "Horror": 0}), ParticipantProfile("Bob", {}))
+    request = PlanRequest(k=3, budget_minutes=150, break_minutes=0, min_rating_count=0)
+    plan = plan_night(movies, g, request, scorer)
+    assert len(plan.pool.candidates) == 9054
+    shortest = min(m.runtime for m in plan.pool.candidates)
+    usable = [m for m in plan.pool.candidates if m.runtime <= 150 - 2 * shortest]
+    assert plan.dp.movie_ids == exhaustive_plan(usable, request).movie_ids == (25750, 47736, 107999)
+    assert (plan.dp.total_score, plan.dp.total_minutes) == (18691, 150)

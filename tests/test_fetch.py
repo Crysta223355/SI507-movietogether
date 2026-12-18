@@ -71,3 +71,13 @@ def test_download_records_exact_size_and_hash_and_unpacks_zip(raw_dir, monkeypat
     assert entry["sha256"] == hashlib.sha256(payload).hexdigest()
     assert (raw_dir / "ml-latest-small" / "movies.csv").exists()
     assert not (raw_dir / "ml-latest-small.zip.part").exists()
+
+
+def test_force_downloads_again_and_replaces_the_file(raw_dir, monkeypatch):
+    existing = raw_dir / "title.basics.tsv.gz"
+    existing.write_bytes(b"old snapshot")
+    monkeypatch.setattr(fetch_module.requests, "get", lambda *a, **k: FakeResponse(b"new snapshot"))
+    fetch_module.fetch("imdb-basics", force=True)
+    assert existing.read_bytes() == b"new snapshot"            # the .gz file is not unpacked
+    entry = json.loads((raw_dir / "manifest.json").read_text())["imdb-basics"]
+    assert entry["sha256"] == hashlib.sha256(b"new snapshot").hexdigest()

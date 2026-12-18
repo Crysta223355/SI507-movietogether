@@ -81,3 +81,11 @@ def test_join_is_a_left_join(tmp_path):
     assert joined[0].imdb.runtime_minutes == 81
     assert joined[1].tconst is None and joined[1].imdb is None   # no ID in MovieLens
     assert joined[2].tconst == "tt0000404" and joined[2].imdb is None  # ID not in IMDb
+
+
+def test_a_broken_line_stops_the_read_even_if_its_id_is_not_wanted(tmp_path):
+    # Skipping unwanted IDs before the field check would be faster but would hide a broken file.
+    good = ["tt0114709", "movie", "Toy Story", "Toy Story", "0", "1995", "\\N", "81", "Animation"]
+    broken = ["tt9999999", "movie", "Other", "Other", "0", "2000", "\\N", "90"]       # 8 fields
+    with pytest.raises(ValueError, match="line 3: expected 9 fields"):
+        read_imdb_basics(write_basics(tmp_path, [good, broken]), {"tt0114709"})

@@ -88,3 +88,19 @@ def test_real_database_scores_are_integers_in_range():
     scores = [scorer.score(m, g) for m in movies]
     assert len(scores) == 9_054
     assert all(type(s) is int and 0 <= s <= 10_000 for s in scores)
+
+
+def test_mean_of_three_people_is_the_mean_not_the_median():
+    # U = 100, 0, 0: mean 100/3, median 0. With two people the two are always equal.
+    b = MU_3_5.explain(movie({"Comedy"}), group({"Comedy": 4}, {"Comedy": 0}, {"Comedy": 0}))
+    assert b.preference == Fraction(100, 3)
+
+
+def test_score_rounds_an_exact_half_up():
+    # 0 ratings, so B = mu. mu = 22009/8000 gives Q = 2001/40 exactly; one person with the
+    # default weight 2 gives A = 50. 100 * (0.8 * 50 + 0.2 * 2001/40) = 4000 + 1000.5 = 5000.5,
+    # which must become 5001 (halves up), not 5000 (Python's round() rounds halves to even).
+    scorer = PreferenceScorer(Fraction(22009, 8000))
+    b = scorer.explain(movie({"Drama"}, n=0, sum_x2=0), group({}))
+    assert (b.preference, b.quality) == (50, Fraction(2001, 40))
+    assert b.score_int == 5001

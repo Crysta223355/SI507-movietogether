@@ -29,6 +29,8 @@ def test_each_rule_catches_its_own_failure():
 def test_movie_failing_two_rules_is_counted_at_the_first():
     both = movie(1, runtime=None, title_type="video")
     assert first_failed_rule(both, "(no genres listed)", set()) == "valid_runtime"
+    adult_short = movie(2, title_type="short", adult="1")          # is_movie comes before not_adult
+    assert first_failed_rule(adult_short, "Drama", set()) == "is_movie"
 
 
 def test_funnel_counts_add_up():

@@ -71,3 +71,24 @@ def test_command_line_prints_input_errors_with_exit_code_2():
     assert bad_k.returncode == 2 and bad_k.stderr.startswith("error: k must be")
     ok = cli("--k", "1", "--budget", "120")
     assert ok.returncode == 0 and "Traceback" not in ok.stderr
+
+
+@needs_db
+def test_report_labels_each_greedy_correctly():
+    # k=2 for the default group: greedy by score matches the DP, greedy by score/min is worse.
+    group = GroupProfile((parse_person("Alice:Comedy=4,Horror=0"), parse_person("Bob:")))
+    text = run_demo(REAL_DB, group, PlanRequest(k=2, budget_minutes=240, break_minutes=15))
+    assert "DP (exact)          15,005 points  191 min  movies [1288, 1394]" in text
+    assert "Greedy by score     15,005 points  191 min  movies [1288, 1394]" in text
+    assert "Greedy by score/min 13,778 points  162 min  movies [3310, 7934]" in text
+
+
+@needs_db
+def test_command_line_reads_every_option_in_the_readme():
+    env = dict(os.environ, PYTHONPATH=str(ROOT / "src"))
+    out = subprocess.run([sys.executable, "-m", "movietogether", "demo-plan",
+                          "--person", "Alice:Comedy=4", "--k", "2", "--budget", "200", "--break", "20",
+                          "--min-ratings", "10", "--mode", "min"],
+                         cwd=ROOT, env=env, capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert "Request: k=2, budget 200 min, break 20 min, locked [], mode min" in out.stdout

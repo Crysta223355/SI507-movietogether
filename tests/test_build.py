@@ -77,3 +77,21 @@ def test_bad_rating_fails_and_keeps_the_old_database(tmp_path, bad_line, message
     conn = connect(db_path)
     assert conn.execute("SELECT COUNT(*) FROM fact_rating").fetchone() == (3,)   # untouched
     conn.close()
+
+
+def test_counts_that_disagree_with_the_funnel_keep_the_old_database(tmp_path, monkeypatch):
+    from movietogether import build as build_module
+    db_path = tmp_path / "m.db"
+    build_database(make_raw(tmp_path / "good"), db_path)
+    real_funnel = build_module.quality_funnel
+
+    def funnel_off_by_one(*args):
+        stages, eligible = real_funnel(*args)
+        return stages[:-1] + [(stages[-1][0], stages[-1][1] + 1)], eligible
+
+    monkeypatch.setattr(build_module, "quality_funnel", funnel_off_by_one)
+    with pytest.raises(RuntimeError, match="do not match the funnel"):
+        build_database(make_raw(tmp_path / "again"), db_path)
+    conn = connect(db_path)
+    assert conn.execute("SELECT COUNT(*) FROM fact_rating").fetchone() == (3,)
+    conn.close()

@@ -26,7 +26,7 @@ from movietogether.scoring import PreferenceScorer
 DB_PATH = Path(os.environ.get("MOVIETOGETHER_DB", Path(__file__).parent / "data" / "movietogether.db"))
 # Same group as the demo-plan example, so the page can be checked against the command line.
 DEFAULT_WEIGHTS = {0: {"Comedy": 4, "Horror": 0}}
-LEVELS = (("Love (4)", 4), ("Like (3)", 3), ("Dislike (1)", 1), ("Avoid (0)", 0))
+LEVELS = (("Love (4)", 4), ("Like (3)", 3), ("Dislike (1)", 1), ("Avoid (0, still shown)", 0))
 
 
 @st.cache_resource
@@ -80,7 +80,7 @@ def search_tab(scorer: PreferenceScorer) -> None:
     cols[1].metric("Ratings (MovieLens)", f"{s.count:,}")
     cols[2].metric("Raw mean", "none" if s.raw_mean is None else f"{float(s.raw_mean):.2f}")
     cols[3].metric("Adjusted mean", f"{float(s.adjusted_mean):.2f}")
-    st.caption(f"The adjusted mean adds {scorer.prior_strength} imaginary ratings at the catalog mean "
+    st.caption(f"The adjusted mean adds {scorer.prior_strength} imaginary ratings at the mean of all MovieLens ratings "
                f"{float(scorer.prior_mean):.2f}, so a movie with 1-2 ratings cannot jump to the top. "
                f"Quality score {float(s.quality):.1f}/100. IMDb: https://www.imdb.com/title/{movie.imdb_id}/")
     left, right = st.columns(2)
@@ -99,7 +99,8 @@ def ranking_tab(movies, scorer: PreferenceScorer, group: GroupProfile) -> None:
     ranking = rank_movies(movies, group, scorer, min_ratings, top_n)
     removed = ", ".join(f"{k} {v:,}" for k, v in ranking.removed.items())
     st.caption(f"{ranking.candidate_count:,} of {len(movies):,} eligible movies pass the hard filters "
-               f"(removed: {removed}). Ties: shorter runtime first, then smaller ID.")
+               f"(removed: {removed}). Ties: shorter runtime first, then smaller ID. "
+               "Score = S_int / 100 (0-100); 'Avoid' only lowers a score, 'Never show' removes the movie.")
     st.dataframe(pd.DataFrame([{"ID": m.movie_id, "Title": m.movie.title, "Score": b.score_display,
                                 **{name: round(float(u), 1) for name, u in b.per_person},
                                 f"Group ({b.mode})": round(float(b.preference), 1),
@@ -157,7 +158,7 @@ def show_plan(plan, budget: int) -> None:
                      "fewer movies or shorter breaks, or unlock a long movie.")
         return
     c = st.columns(3)
-    c[0].metric("Total score", f"{dp.total_score:,}")
+    c[0].metric("Total score (sum of S_int)", f"{dp.total_score:,}")
     c[1].metric("Minutes used", f"{dp.total_minutes} of {budget}")
     c[2].metric("Minutes left", budget - dp.total_minutes)
     st.subheader("Timeline")
@@ -165,6 +166,8 @@ def show_plan(plan, budget: int) -> None:
                             "What": "break" if m is None else f"{m.movie.title} ({m.runtime} min)"}
                            for s, e, m in dp.timeline()]))
     st.subheader("Why these movies (score = 0.8 x group match + 0.2 x quality)")
+    st.caption("Each movie's Score is S_int / 100. The total score above is the sum of S_int "
+               f"({' + '.join(f'{m.score / 100:.2f}' for m in dp.movies)} = {dp.total_score / 100:.2f}, x 100).")
     st.dataframe(pd.DataFrame([{"Title": m.movie.title, "Genres": " | ".join(sorted(m.movie.genres)),
                                 **{name: round(float(u), 1) for name, u in b.per_person},
                                 f"Group ({b.mode})": round(float(b.preference), 1),
@@ -187,8 +190,9 @@ def main() -> None:
     st.set_page_config(page_title="MovieTogether", layout="wide")
     st.title("MovieTogether: plan a movie night for your group")
     if not DB_PATH.exists():
-        st.error(f"No database at {DB_PATH}. Run `python -m movietogether fetch` and "
-                 "`python -m movietogether build` first (see README.md).")
+        st.error(f"No database at {DB_PATH}. Run `python -m movietogether fetch --dataset movielens`, "
+                 "`python -m movietogether fetch --dataset imdb-basics` and `python -m movietogether build` "
+                 "first (see README.md).")
         st.stop()
     st.session_state.setdefault("seen", set())
     st.session_state.setdefault("locks", [])

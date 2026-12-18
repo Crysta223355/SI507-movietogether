@@ -37,7 +37,7 @@ This installs the package `movietogether` from `src/` plus the pinned dependenci
 
 The raw data is not stored in the repository. These commands download it into
 `data/raw/` (MovieLens `ml-latest-small`, about 1 MB, and IMDb `title.basics.tsv.gz`,
-about 231 MB) and record each file's size and SHA-256 in `data/raw/manifest.json`:
+about 232 MB; IMDb updates this file daily, so its size and hash will differ slightly) and record each file's size and SHA-256 in `data/raw/manifest.json`:
 
 ```bash
 python -m movietogether fetch --dataset movielens
@@ -64,8 +64,8 @@ An existing file is never downloaded again unless you add `--force`.
 python -m pytest
 ```
 
-After `build`, all 181 tests should pass. Without the database, the 12 tests that read
-the real data are skipped (169 passed, 12 skipped), so run step 2 first to test everything.
+After `build`, all 193 tests should pass. Without the database, the 15 tests that read
+the real data are skipped (178 passed, 15 skipped), so run step 2 first to test everything.
 
 The falsification test from `SPEC.md` section 4 (the DP must pick exactly the same lineup
 as brute force on thousands of random inputs) can be run on its own:
@@ -88,6 +88,9 @@ app with `Ctrl+C`.
 Set up the group in the sidebar (1-4 people, Love / Like / Dislike / Avoid genre lists,
 hard exclusions, `mean` or `min`), then use the three tabs:
 
+Each movie's score is shown as S_int / 100 (0-100); a lineup's total score is the sum of
+S_int (see `SPEC.md` section 1). "Avoid" only lowers a genre's score; "Never show" removes it.
+
 1. **Search a movie**: find a title, see its genres, runtime, ratings and how the rating
    mean is adjusted; mark it as seen or lock it into the plan.
 2. **Group ranking**: the group's top movies with every person's score.
@@ -104,7 +107,7 @@ python -m movietogether demo-plan --person "Alice:Comedy=4,Horror=0" --person "B
 
 ```bash
 python -m movietogether quality-report      # reports/quality_funnel.csv
-python scripts/run_mutations.py             # reports/mutation_results.md (planted bugs)
+python scripts/run_mutations.py             # reports/mutation_results.md (16 planted bugs)
 python scripts/benchmark.py                 # reports/benchmark.md and .csv, about 3 minutes
 ```
 

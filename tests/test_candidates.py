@@ -84,3 +84,11 @@ def test_real_database_default_request_has_3592_candidates():
     result = build_candidates(movies, GroupProfile((ParticipantProfile("Cy", {}),)), PlanRequest(), scorer)
     assert len(result.candidates) == 3_592
     assert result.removed == {"seen": 0, "excluded_genre": 0, "few_ratings": 9_054 - 3_592}
+
+
+def test_a_movie_failing_several_filters_is_counted_once_at_the_first_rule():
+    # Order: seen -> excluded_genre -> few_ratings. Movie 5 fails all three, movie 6 the last two.
+    movies = [mv(5, {"Horror"}, 1), mv(6, {"Horror"}, 1), mv(7, {"Drama"}, 1)]
+    g = GroupProfile((ALICE, ParticipantProfile("Bob", {}, seen_movie_ids={5})))
+    result = build_candidates(movies, g, PlanRequest(min_rating_count=5), SCORER)
+    assert result.removed == {"seen": 1, "excluded_genre": 1, "few_ratings": 1}
