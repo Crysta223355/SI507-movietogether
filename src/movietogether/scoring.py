@@ -72,13 +72,17 @@ class PreferenceScorer:
             for p in group.participants)
         values = [u for _, u in per_person]
         a = sum(values, Fraction(0)) / len(values) if group.mode == "mean" else min(values)
+        b, q = self.rating_terms(movie)
+        s_int = to_int_score(PREFERENCE_WEIGHT * a + QUALITY_WEIGHT * q)
+        return ScoreBreakdown(movie.movie_id, per_person, group.mode, a, b, q, s_int)
+
+    def rating_terms(self, movie: Movie) -> tuple[Fraction, Fraction]:
+        """(B, Q): the group-independent part of the score, also shown on the detail view."""
         # n * r = rating_sum_x2 / 2, kept exact. A movie with 0 ratings gets B = mu.
         n = movie.rating_count
         c = self.prior_strength
         b = (Fraction(movie.rating_sum_x2, 2) + c * self.prior_mean) / (n + c)
-        q = 100 * (b - Fraction(1, 2)) / Fraction(9, 2)
-        s_int = to_int_score(PREFERENCE_WEIGHT * a + QUALITY_WEIGHT * q)
-        return ScoreBreakdown(movie.movie_id, per_person, group.mode, a, b, q, s_int)
+        return b, 100 * (b - Fraction(1, 2)) / Fraction(9, 2)
 
     def score(self, movie: Movie, group: GroupProfile) -> int:
         """S_int in 0-10,000, the only number the planner sees."""
