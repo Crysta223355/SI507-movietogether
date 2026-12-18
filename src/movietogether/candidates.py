@@ -6,7 +6,7 @@ request.min_rating_count ratings. Each removed movie is counted once, at the fir
 rule it fails, so the counts add up like the data-quality funnel.
 
 There is no cap on the number of candidates: the DP was measured on all 9,054
-eligible movies (k=3, T=480: 1.48 s in Claude's workspace), so every valid request
+eligible movies (k=3, T=480: 0.96 s on my Mac, reports/benchmark.md), so every valid request
 is planned over the full filtered set instead of a silent top-N cut.
 
 A locked movie must exist and pass the same filters; otherwise LockConflictError

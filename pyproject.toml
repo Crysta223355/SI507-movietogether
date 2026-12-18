@@ -6,17 +6,17 @@ build-backend = "setuptools.build_meta"
 name = "movietogether"
 version = "0.1.0"
 description = "Explainable group movie-night planner: explicit preference scoring plus exact lineup optimization under runtime and movie-count constraints."
-requires-python = ">=3.10"
-# Versions are left open until the project has been tested end to end;
-# they get pinned from the tested environment before submission.
+# streamlit 1.68 and pandas 3 need Python 3.11+. Tested on Python 3.12.2 (macOS 15.5).
+requires-python = ">=3.11"
+# Pinned 2026-12-18 to the versions installed in my tested Mac environment.
 dependencies = [
-    "requests",
-    "pandas",
-    "streamlit",
+    "requests==2.34.2",
+    "pandas==3.1.1",
+    "streamlit==1.68.0",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest==9.2.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

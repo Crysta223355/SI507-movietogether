@@ -1,6 +1,6 @@
 """Run the planted-bug (mutation) checks and write reports/mutation_results.md.
 
-Each mutation copies src/ and tests/ into a temporary folder, replaces exactly one
+Each mutation copies src/, tests/ and app.py into a temporary folder, replaces exactly one
 line of code (the replaced text must occur exactly once), runs the full pytest
 suite there and records which tests fail. A mutation is "caught" if at least one
 test fails. The real source files are never modified.
@@ -50,7 +50,8 @@ def run_suite(folder: Path) -> tuple[str, list[str]]:
     env = dict(os.environ, PYTHONPATH=str(folder / "src"), PYTHONDONTWRITEBYTECODE="1")
     out = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"],
                          cwd=folder, env=env, capture_output=True, text=True).stdout
-    failed = sorted(set(re.findall(r"^FAILED (\S+)", out, flags=re.M)))
+    # ERROR counts too: a test that cannot even start (e.g. a missing file) is not a pass.
+    failed = sorted(set(re.findall(r"^(?:FAILED|ERROR) (\S+)", out, flags=re.M)))
     summary = out.strip().splitlines()[-1] if out.strip() else "no output"
     return summary, failed
 
@@ -58,6 +59,7 @@ def run_suite(folder: Path) -> tuple[str, list[str]]:
 def copy_project(dest: Path) -> None:
     for part in ("src", "tests"):
         shutil.copytree(ROOT / part, dest / part, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copy2(ROOT / "app.py", dest / "app.py")   # tests/test_app.py drives the real app.py
     db = ROOT / "data" / "movietogether.db"
     if db.exists():   # so the real-database tests run instead of skipping
         (dest / "data").mkdir()

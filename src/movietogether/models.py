@@ -9,6 +9,11 @@ from dataclasses import dataclass
 class Movie:
     """One plannable movie, built only from an eligible database row.
 
+    Invariants (checked in __post_init__; a violation raises ValueError):
+    - runtime_minutes > 0
+    - genres is not empty
+    - rating_count <= rating_sum_x2 <= 10 * rating_count, because every rating is
+      0.5-5 stars stored doubled as 1-10; a movie with 0 ratings has a sum of 0.
     Ratings are kept as exact integers: mean rating = rating_sum_x2 / (2 * rating_count).
     """
     movie_id: int
@@ -43,6 +48,8 @@ def _check_preference(genre: str, weight: object) -> None:
 class ParticipantProfile:
     """One person's genre weights (0-4), hard-excluded genres and already-seen movies.
 
+    Invariant: every weight is an int (not bool) in 0-4; an unset genre counts as 2.
+
     A low weight and a hard exclusion are separate settings (Roadmap 7.1): weight 0
     only lowers the score, while an excluded genre removes the movie before scoring.
     """
@@ -66,7 +73,10 @@ class ParticipantProfile:
 
 @dataclass(frozen=True)
 class GroupProfile:
-    """1-4 participants plus how per-person scores are combined ("mean" or "min")."""
+    """1-4 participants plus how per-person scores are combined ("mean" or "min").
+
+    Invariants: 1 <= len(participants) <= 4; mode is "mean" or "min".
+    """
     participants: tuple[ParticipantProfile, ...]
     mode: str = "mean"
 
@@ -90,6 +100,9 @@ class GroupProfile:
 class PlanRequest:
     """The hard constraints of one planning request (Roadmap 7.1 and 8.2).
 
+    Invariants (checked in __post_init__): k in 1-3, budget_minutes in 30-480,
+    break_minutes in 0-30 (all ints), min_rating_count >= 0, locked_ids unique and
+    at most k of them.
     Invalid values raise ValueError here, so "bad input" never reaches the planner
     and is never confused with "valid request, but no lineup fits".
     """
@@ -136,8 +149,8 @@ class ScoredMovie:
 class PlanResult:
     """The lineup one method chose. An empty `movies` means it found no lineup.
 
-    Movies are stored in movie_id order, so two methods that pick the same set
-    give equal results and can be compared with ==.
+    Invariant: movies are stored in movie_id order, so two methods that pick the
+    same set give equal results and can be compared with ==.
     """
     method: str
     movies: tuple[ScoredMovie, ...]

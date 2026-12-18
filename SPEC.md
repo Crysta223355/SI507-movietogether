@@ -1,8 +1,10 @@
 # MovieTogether — SPEC
 
-Status: **draft, 2026-12-17** (Stage B). Every number below comes from `PROGRESS.md`
+Status: **final, 2026-12-18.** Every number below comes from `PROGRESS.md`
 ("Measured results") or `reports/`; timings are from my Mac (macOS 15.5 arm64,
-Python 3.12.2) unless marked otherwise. Stage C checks each claim against the code again.
+Python 3.12.2) unless marked otherwise. Each claim was checked against the submitted
+code on 2026-12-18 (parameter limits in `models.py`, formulas in `scoring.py`, filters
+in `candidates.py`, DP in `planner.py`, test names in `tests/`).
 
 ## 1. System claim
 
@@ -27,7 +29,7 @@ result meaning *no such lineup exists*. Ties: higher total score, then fewer tot
 then the smaller sorted ID tuple. The interfaces also show the timeline, each movie's score
 breakdown, and both greedy baselines for comparison.
 
-**Interfaces.** `streamlit run app.py` with three interactions: (1) search a title and see its
+**Interfaces.** `python -m streamlit run app.py` with three interactions: (1) search a title and see its
 details and rating adjustment, (2) rank movies for the group with every person's score,
 (3) plan the night with the DP next to the greedy baselines. `python -m movietogether demo-plan`
 prints the same plan as text.
@@ -87,7 +89,7 @@ B = T - (k-1)·b minus locked runtimes: a 0/1 knapsack with an exact-count const
 tuple) using exactly c movies whose runtimes sum to exactly t, over the movies processed so
 far. Movies are processed in ID order; for each movie c goes from k down to 1, so dp[c-1]
 still holds values from before this movie and no movie is used twice (running c forward is
-mutation #2 in `reports/mutation_results.md`, caught by 12 tests). The answer scans dp[k][t]
+mutation #2 in `reports/mutation_results.md`, caught by 16 tests). The answer scans dp[k][t]
 for every t <= B. Locked movies are placed first; the DP fills k - |locked| slots with the
 remaining budget, breaks always counted from the full k.
 
@@ -112,6 +114,10 @@ remaining budget, breaks always counted from the full k.
 | DP | O(N·k·B) state updates (ID tuples add a constant factor for k <= 3); pseudo-polynomial in B | O(k·B) | yes (matches the oracle) |
 | Greedy (either) | O(N log N) sort + O(N) scan | O(N) | no (counterexamples above) |
 | Exhaustive | O(C(N,k)·k) = O(N^k) | O(k) beyond the input | yes |
+
+Before any of the three runs, the hard filters and the scorer touch every eligible movie
+once: O(N·g·p) for g genres per movie and p <= 4 people (9,054 movies scored in 0.157 s,
+Claude's workspace). This step is the same for all three methods.
 
 **Measured** (`reports/benchmark.md`, k=3, T=240, b=15, oracle stopped after 10 s):
 N=200: DP 0.0033 s, oracle 1.416 s; N=400 (10,586,800 sets): DP 0.0073 s, oracle **timeout**;

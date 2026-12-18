@@ -1,0 +1,8 @@
+# Read by `python -m streamlit run app.py` when it is started from the repository root.
+[server]
+# Skip Streamlit's first-run "Email:" question in the terminal, so the app starts
+# straight away on a fresh computer.
+showEmailPrompt = false
+
+[browser]
+gatherUsageStats = false
